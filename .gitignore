@@ -2,3 +2,6 @@ prev
 progress
 chapter1_list_citations.txt
 chapter1_list.csv
+__pycache__
+.venv
+reviews
