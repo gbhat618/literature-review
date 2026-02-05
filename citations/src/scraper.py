@@ -21,30 +21,36 @@ class Scraper:
         return os.path.join(PROGRESS_DIR, f"{self.name}.json")
 
     def _load_data(self):
+        # Load existing progress
+        loaded_data = []
         if os.path.exists(self.progress_file):
             with open(self.progress_file, 'r') as f:
-                return json.load(f)
-        else:
-            if not self.input_file:
-                # If no input file and no progress file, we can't do anything for scrape task
-                # But Scraper might be initialized without input_file for --task summary/generate if pfile exists
-                # However, if pfile doesn't exist and input_file is None, return empty list
-                return []
+                loaded_data = json.load(f)
 
+        if not self.input_file:
+             return loaded_data
+        
+        # Load and merge input file
+        if os.path.exists(self.input_file):
             with open(self.input_file, 'r') as f:
                 lines = [line.strip() for line in f.readlines() if line.strip()]
-                data = []
-                for line in lines:
-                    parts = line.split(',')
-                    if len(parts) >= 2:
-                        paper = ",".join(parts[:-1]).strip()
-                        author = parts[-1].strip()
-                        query = f"{paper}, {author}"
-                    else:
-                        query = line
+            
+            existing_queries = {item['query'] for item in loaded_data}
+            
+            for line in lines:
+                parts = line.split(',')
+                if len(parts) >= 2:
+                    paper = ",".join(parts[:-1]).strip()
+                    author = parts[-1].strip()
+                    query = f"{paper}, {author}"
+                else:
+                    query = line
+                
+                if query not in existing_queries:
+                    loaded_data.append({"query": query, "status": "pending", "citation": None})
+                    existing_queries.add(query)
 
-                    data.append({"query": query, "status": "pending", "citation": None})
-                return data
+        return loaded_data
 
     def _save_progress(self):
         with open(self.progress_file, 'w') as f:
